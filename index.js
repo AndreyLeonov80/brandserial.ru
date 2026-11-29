@@ -29,17 +29,30 @@
     if (!e.target.closest('.header')) setMenu(false);
   });
 
-  // Пагинация. Карточки есть только для 1-й страницы, на 2-й и 3-й — заглушка.
-  var TOTAL = 3;
+  // Пагинация: по 9 карточек на страницу
+  var PER_PAGE = 9;
+  var TOTAL = 3; // оставляем 3 кнопки страниц в пагинаторе
   var current = 1;
   var grid = document.getElementById('grid');
   var empty = document.getElementById('empty');
   var pager = document.querySelector('.pager');
+  var cards = Array.prototype.slice.call(grid.querySelectorAll('.card'));
 
   function showPage(page) {
     current = Math.min(TOTAL, Math.max(1, page));
-    grid.hidden = current !== 1;
-    empty.hidden = current === 1;
+    var start = (current - 1) * PER_PAGE;
+    var end = start + PER_PAGE;
+    var visibleCount = 0;
+
+    cards.forEach(function (card, index) {
+      var isVisible = index >= start && index < end;
+      card.hidden = !isVisible;
+      if (isVisible) visibleCount++;
+    });
+
+    grid.hidden = visibleCount === 0;
+    empty.hidden = visibleCount > 0;
+
     Array.prototype.forEach.call(pager.querySelectorAll('button'), function (b) {
       var n = Number(b.getAttribute('data-page'));
       var step = Number(b.getAttribute('data-step'));
@@ -59,8 +72,11 @@
     document.getElementById('catalog').scrollIntoView();
   });
 
+  // Инициализируем 1-ю страницу при загрузке
+  showPage(1);
+
   // Кнопка «Заказать» в карточке открывает Telegram с готовым текстом сообщения.
-  Array.prototype.forEach.call(document.querySelectorAll('.card'), function (card) {
+  cards.forEach(function (card) {
     var title = card.querySelector('.card__title').textContent.replace(/\s+/g, ' ').trim();
     var link = card.querySelector('.js-order');
     link.href += '?text=' + encodeURIComponent('Здравствуйте! Хочу заказать сериал «' + title + '»');
